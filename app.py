@@ -4,24 +4,12 @@ from pypdf import PdfReader
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-st.set_page_config(
-    page_title="CampusIQ",
-    page_icon="🎓",
-    layout="centered"
-)
+st.set_page_config(page_title="CampusIQ", page_icon="🎓")
 
 st.title("🎓 CampusIQ")
 st.subheader("AI-Powered RAG Study Assistant")
 
-st.write(
-    "Upload your college notes and ask questions "
-    "to find relevant answers."
-)
-
-uploaded_file = st.file_uploader(
-    "Upload your study PDF",
-    type=["pdf"]
-)
+uploaded_file = st.file_uploader("Upload your PDF", type=["pdf"])
 
 if uploaded_file:
     reader = PdfReader(uploaded_file)
@@ -35,57 +23,36 @@ if uploaded_file:
     chunks = [
         " ".join(words[i:i + 150])
         for i in range(0, len(words), 120)
-        if words[i:i + 150]
     ]
 
     if not chunks:
-        st.error("No readable text found in this PDF.")
-        st.stop()
+        st.error("No readable text found.")
+    else:
+        st.success("PDF processed successfully!")
+        st.write("Total chunks:", len(chunks))
 
-    st.success("PDF processed successfully!")
+        question = st.text_input("Ask a question:")
 
-    st.info(f"Total text chunks: {len(chunks)}")
-
-    question = st.text_input(
-        "Ask a question from your PDF:"
-    )
-
-    if question:
-        vectorizer = TfidfVectorizer(
-            stop_words="english"
-        )
-
-        vectors = vectorizer.fit_transform(
-            chunks + [question]
-        )
-
-        scores = cosine_similarity(
-            vectors[-1],
-            vectors[:-1]
-        ).flatten()
-
-        best_indices = scores.argsort()[::-1][:3]
-
-        if scores[best_indices[0]] == 0:
-            st.warning(
-                "I couldn't find relevant information "
-                "in your PDF."
-            )
-        else:
-            st.subheader("📚 Retrieved Answer")
-
-            for index in best_indices:
-                if scores[index] > 0:
-                    st.write(chunks[index])
-                    st.caption(
-                        f"Similarity score: {scores[index]:.2f}"
-                    )
-                    st.divider()
-
-            st.caption(
-                "CampusIQ retrieves relevant PDF content. "
-                "AI-generated answers will be added in the next upgrade."
+        if question:
+            vectorizer = TfidfVectorizer(
+                stop_words="english"
             )
 
+            vectors = vectorizer.fit_transform(
+                chunks + [question]
+            )
+
+            scores = cosine_similarity(
+                vectors[-1], vectors[:-1]
+            ).flatten()
+
+            best_index = scores.argmax()
+
+            if scores[best_index] == 0:
+                st.warning("No relevant information found.")
+            else:
+                st.subheader("Retrieved Information")
+                st.write(chunks[best_index])
+                st.write("Similarity:", round(scores[best_index], 2))
 else:
-    st.info("Upload a PDF to start studying!")
+    st.info("Upload your college PDF to begin.")
